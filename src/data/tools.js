@@ -10,6 +10,7 @@ export const SITE = {
   url: 'https://v5pc.com/toolbox/',
   locale: 'zh-CN',
   gaId: 'G-XXXXXXXXXX',          // ← 替换为你的 GA4 Measurement ID
+  adsenseClient: 'ca-pub-5526491839331555', // Google AdSense 发布商 ID（与 v5pc.com 其他站点一致）
   umamiId: '1eab1ab6-042f-45ee-8017-d50d1e5ed025',
   umamiHost: 'https://v5pc.com/tongji', // Umami 实例（v5pc 自建）
 };

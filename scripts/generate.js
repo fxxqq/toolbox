@@ -74,7 +74,7 @@ function meta({ title, description, keywords, canonical, jsonld, bodyAttrs = '' 
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#6d5efc">
+<meta name="theme-color" content="#0f9d8a">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="keywords" content="${esc(keywords)}">
@@ -92,7 +92,7 @@ function meta({ title, description, keywords, canonical, jsonld, bodyAttrs = '' 
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>
-${ANALYTICS}
+${SITE.adsenseClient ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClient}" crossorigin="anonymous"></script>\n` : ''}${ANALYTICS}
 </head>
 <body ${bodyAttrs}>
 <div id="app"></div>
