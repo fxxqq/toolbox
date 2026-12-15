@@ -1,9 +1,9 @@
 {
-  "name": "toolbox-site",
+  "name": "qingyou-tools",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "ToolBox - 免费在线图片、文件、视频处理工具箱。所有文件在浏览器本地处理，不上传服务器。",
+  "description": "青柚工具 - 免费在线图片、文件、视频处理工具箱。所有文件在浏览器本地处理，不上传服务器。",
   "scripts": {
     "dev": "vite",
     "generate": "node scripts/generate.js",

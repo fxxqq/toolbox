@@ -1,7 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7c5cff"/><stop offset="1" stop-color="#4d7cff"/></linearGradient></defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <path d="M20 18h24a4 4 0 0 1 4 4v6a4 4 0 0 0 0 8v6a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4v-6a4 4 0 0 0 0-8v-6a4 4 0 0 1 4-4z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M32 18v28" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="32" cy="32" r="3.5" fill="#fff"/>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0f9d8a"/><stop offset=".62" stop-color="#16b8a0"/><stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#g)"/>
+  <g fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="32" r="19"/>
+    <circle cx="32" cy="32" r="4.6" fill="#fff" stroke="none"/>
+    <path d="M32 13v14.4M32 36.6V51M13 32h14.4M36.6 32H51M18.6 18.6l10.2 10.2M35.2 35.2l10.2 10.2M45.4 18.6L35.2 28.8M28.8 35.2 18.6 45.4"/>
+  </g>
 </svg>

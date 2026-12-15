@@ -1,6 +1,6 @@
 /**
  * 从 src/data/tools.js 生成：
- *   1) 24 个独立工具页 HTML（每页独立 title/description/OG/JSON-LD）
+ *   1) 25 个独立工具页 HTML（每页独立 title/description/OG/JSON-LD）
  *   2) 首页 index.html
  *   3) public/sitemap.xml
  * 保持单一数据源，新增工具只需改 tools.js 后重新 generate。
@@ -107,7 +107,7 @@ ${ANALYTICS}
 writeFileSync(resolve(root, 'index.html'), meta({
   title: SITE.title,
   description: SITE.desc,
-  keywords: '在线工具箱,图片处理,PDF工具,视频处理,免费工具,本地处理,隐私保护',
+  keywords: '青柚工具,在线工具箱,图片压缩,图片格式转换,PDF转Word,视频转GIF,本地处理,免费在线工具,文件不上传',
   canonical: SITE.url,
   jsonld: JSONLD_HOME,
   bodyAttrs: 'data-page="home"',

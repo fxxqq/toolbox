@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fxxqq.github.io/toolbox/sitemap.xml
+Sitemap: https://v5pc.com/toolbox/sitemap.xml

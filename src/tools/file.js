@@ -98,19 +98,25 @@ export const docParse = createTool({
 // ── 2. PDF 转 Word ──────────────────────────────────────
 export const pdfToWord = createTool({
   accept: '.pdf', multiple: true,
-  help: '提取 PDF 文字层生成可编辑 Word 文档，保留基础段落结构。',
+  fields: [
+    { key: 'markers', label: '保留页码标题', type: 'checkbox', default: true, hint: '每页生成「第 N 页」二级标题，便于核对' },
+  ],
+  help: '提取 PDF 文字层生成可编辑 Word 文档；纯扫描件请改用「文档智能解析」或「图片转 Word」。',
   async run(files, v, ctx) {
     const out = [];
     for (let i = 0; i < files.length; i++) {
-      ctx.progress(i / files.length * 90, `正在转换 ${i + 1}/${files.length}`);
+      ctx.setItem(i, 'run');
+      ctx.progress(i / files.length * 90, `正在转换 ${i + 1}/${files.length} · ${files[i].name}`);
       const pages = await pdfToText(files[i], ctx);
       const paras = [];
       pages.forEach((lines, pi) => {
-        paras.push({ text: `第 ${pi + 1} 页`, level: 2 });
+        if (v.markers) paras.push({ text: `第 ${pi + 1} 页`, level: 2 });
+        else if (pi > 0) paras.push({ text: '' });
         lines.forEach(l => paras.push({ text: l }));
       });
       const blob = await makeDocx(paras);
       out.push({ blob, name: `${baseName(files[i].name)}.docx`, ext: 'docx', preview: 'file' });
+      ctx.setItem(i, 'ok');
     }
     return out;
   },
@@ -123,10 +129,12 @@ export const imageToWord = createTool({
   async run(files, v, ctx) {
     const paras = [];
     for (let i = 0; i < files.length; i++) {
-      ctx.progress(i / files.length * 95, `正在识别 ${i + 1}/${files.length}`);
+      ctx.setItem(i, 'run');
+      ctx.progress(i / files.length * 95, `正在识别 ${i + 1}/${files.length} · ${files[i].name}`);
       const data = await ocrImage(files[i], ctx, '识别中');
       paras.push({ text: `图片 ${i + 1} · ${files[i].name}`, level: 2 });
       data.text.split('\n').filter(Boolean).forEach(l => paras.push({ text: l.trim() }));
+      ctx.setItem(i, 'ok');
     }
     const blob = await makeDocx(paras);
     return { blob, name: '图片识别结果.docx', ext: 'docx', preview: 'file' };
@@ -153,18 +161,23 @@ export const imageToPdf = createTool({
     { key: 'size', label: '页面尺寸', type: 'select', default: 'a4', options: [['a4', 'A4'], ['fit', '跟随图片']] },
     { key: 'margin', label: '页边距', type: 'range', min: 0, max: 40, step: 2, default: 12, format: v => v + ' mm' },
   ],
-  help: '按上传顺序合成为 PDF，可在结果列表调整顺序后重新生成。',
+  help: '按文件列表从上到下合成为 PDF，可先用上下箭头调整顺序；PNG/JPG 直接嵌入，其他格式自动转码后嵌入。',
   async run(files, v, ctx) {
     const pdf = await PDFDocument.create();
     const mm = 72 / 25.4, margin = v.margin * mm;
     for (let i = 0; i < files.length; i++) {
-      ctx.progress(i / files.length * 95, `正在合成 ${i + 1}/${files.length}`);
+      ctx.setItem(i, 'run');
+      ctx.progress(i / files.length * 95, `正在合成 ${i + 1}/${files.length} · ${files[i].name}`);
       const buf = await files[i].arrayBuffer();
-      let img;
-      if (/png/i.test(files[i].type)) img = await pdf.embedPng(buf);
-      else if (/jpe?g/i.test(files[i].type)) img = await pdf.embedJpg(buf);
-      else {
-        const c = document.createElement('canvas'); img = await loadImageForPdf(files[i], c); 
+      const nm = files[i].name.toLowerCase();
+      let img = null;
+      try {
+        if (/png$/i.test(nm) || /png/i.test(files[i].type)) img = await pdf.embedPng(buf);
+        else if (/jpe?g$/i.test(nm) || /jpe?g/i.test(files[i].type)) img = await pdf.embedJpg(buf);
+      } catch (_) { img = null; }
+      if (!img) {
+        const c = document.createElement('canvas');
+        await loadImageForPdf(files[i], c);
         img = await pdf.embedPng(await canvasBlobForPdf(c));
       }
       const pw = v.size === 'a4' ? 595.28 : img.width + margin * 2;
@@ -173,9 +186,11 @@ export const imageToPdf = createTool({
       const scale = Math.min((pw - margin * 2) / img.width, (ph - margin * 2) / img.height, 1);
       const w = img.width * scale, h = img.height * scale;
       page.drawImage(img, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+      ctx.setItem(i, 'ok');
     }
     const bytes = await pdf.save();
-    return { blob: new Blob([bytes], { type: 'application/pdf' }), name: 'images.pdf', ext: 'pdf', preview: 'file' };
+    const outName = files.length > 1 ? `${baseName(files[0].name)}-等${files.length}张.pdf` : `${baseName(files[0].name)}.pdf`;
+    return { blob: new Blob([bytes], { type: 'application/pdf' }), name: outName, ext: 'pdf', preview: 'file' };
   },
 });
 
@@ -212,6 +227,7 @@ export const pdfToImage = createTool({
     { key: 'pages', label: '页码范围', type: 'text', default: '', placeholder: '留空=全部，如 1-3,5' },
   ],
   async run(files, v, ctx) {
+    ctx.setItem(0, 'run');
     const pdf = await loadPdf(files[0]);
     let nums = [];
     const range = v.pages.trim();
@@ -234,6 +250,7 @@ export const pdfToImage = createTool({
       const blob = await new Promise(r => c.toBlob(r, mime, 0.9));
       out.push({ blob, name: `${baseName(files[0].name)}-p${nums[i]}.${v.format === 'jpeg' ? 'jpg' : 'png'}`, ext: v.format, preview: 'image' });
     }
+    ctx.setItem(0, 'ok');
     return out;
   },
 });
@@ -242,27 +259,42 @@ export const pdfToImage = createTool({
 export const pdfMergeSplit = createTool({
   accept: '.pdf', multiple: true,
   fields: [
-    { key: 'mode', label: '操作', type: 'select', default: 'merge', options: [['merge', '合并多个 PDF'], ['split', '拆分/提取页面']] },
-    { key: 'pages', label: '提取页码', type: 'text', default: '', placeholder: '拆分时填写，如 1-3 或 2,4,5' },
+    { key: 'mode', label: '操作', type: 'select', default: 'merge', options: [['merge', '合并多个 PDF'], ['split', '提取指定页面'], ['splitAll', '每页拆成独立 PDF']] },
+    { key: 'pages', label: '提取页码', type: 'text', default: '', placeholder: '仅「提取指定页面」需要，如 1-3 或 2,4,5' },
   ],
-  help: '合并时按上传顺序拼接；拆分时只需上传一个 PDF 并填写页码范围。',
+  help: '合并：按列表顺序拼接多个 PDF；提取页面：把选中页合成一个新 PDF；每页拆分：一页一个独立 PDF，结果可打包下载。',
   async run(files, v, ctx) {
     ctx.progress(20, '正在读取 PDF…');
     if (v.mode === 'merge') {
       if (files.length < 2) throw new Error('合并至少需要 2 个 PDF');
       const merged = await PDFDocument.create();
       for (let i = 0; i < files.length; i++) {
+        ctx.setItem(i, 'run');
         const src = await PDFDocument.load(await files[i].arrayBuffer());
         const copied = await merged.copyPages(src, src.getPageIndices());
         copied.forEach(p => merged.addPage(p));
-        ctx.progress(20 + (i + 1) / files.length * 70, `合并中 ${i + 1}/${files.length}`);
+        ctx.progress(20 + (i + 1) / files.length * 70, `合并中 ${i + 1}/${files.length} · ${files[i].name}`);
+        ctx.setItem(i, 'ok');
       }
       const bytes = await merged.save();
-      return { blob: new Blob([bytes], { type: 'application/pdf' }), name: 'merged.pdf', ext: 'pdf', preview: 'file' };
+      return { blob: new Blob([bytes], { type: 'application/pdf' }), name: '青柚-合并.pdf', ext: 'pdf', preview: 'file' };
     }
-    if (files.length !== 1) throw new Error('拆分时请只上传一个 PDF');
+    if (files.length !== 1) throw new Error(v.mode === 'splitAll' ? '每页拆分请只上传一个 PDF' : '提取页面请只上传一个 PDF');
+    ctx.setItem(0, 'run');
     const src = await PDFDocument.load(await files[0].arrayBuffer());
     const total = src.getPageCount();
+    if (v.mode === 'splitAll') {
+      const out = [];
+      for (let i = 0; i < total; i++) {
+        ctx.progress(25 + (i + 1) / total * 65, `正在拆分第 ${i + 1}/${total} 页`);
+        const doc = await PDFDocument.create();
+        const [p] = await doc.copyPages(src, [i]); doc.addPage(p);
+        const bytes = await doc.save();
+        out.push({ blob: new Blob([bytes], { type: 'application/pdf' }), name: `${baseName(files[0].name)}-第${i + 1}页.pdf`, ext: 'pdf', preview: 'file' });
+      }
+      ctx.setItem(0, 'ok');
+      return out;
+    }
     const nums = [];
     for (const part of (v.pages || '').split(',').map(s => s.trim()).filter(Boolean)) {
       const [a, b] = part.split('-').map(Number);
@@ -276,6 +308,7 @@ export const pdfMergeSplit = createTool({
       ctx.progress(30 + (i + 1) / nums.length * 60, `提取中 ${i + 1}/${nums.length}`);
     }
     const bytes = await out.save();
-    return { blob: new Blob([bytes], { type: 'application/pdf' }), name: `${baseName(files[0].name)}-part.pdf`, ext: 'pdf', preview: 'file' };
+    ctx.setItem(0, 'ok');
+    return { blob: new Blob([bytes], { type: 'application/pdf' }), name: `${baseName(files[0].name)}-提取.pdf`, ext: 'pdf', preview: 'file' };
   },
 });

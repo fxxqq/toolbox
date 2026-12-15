@@ -62,7 +62,10 @@ export const videoCompress = createTool({
     const out = 'out.mp4', input = 'in' + ext;
     const vf = v.scale === '1' ? [] : ['-vf', `scale=trunc(iw*${v.scale}/2)*2:trunc(ih*${v.scale}/2)*2`];
     const r = await exec(ff, [[input, files[0]]], ['-i', input, ...vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(v.crf), '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], [out], ctx);
-    return { blob: toBlob(r[out], 'mp4'), name: `${baseName(files[0].name)}-compressed.mp4`, ext: 'mp4', preview: 'video' };
+    const blob = toBlob(r[out], 'mp4');
+    const ratio = files[0].size ? Math.round((1 - blob.size / files[0].size) * 100) : undefined;
+    const note = ratio != null && ratio < 0 ? '原视频码率较低，压缩后反而变大了，可保留原文件或降低分辨率再试' : '';
+    return { blob, name: `${baseName(files[0].name)}-compressed.mp4`, ext: 'mp4', preview: 'video', ratio, note };
   },
 });
 
@@ -151,11 +154,13 @@ export const videoMerge = createTool({
     const ff = await getFFmpeg(ctx);
     const inputs = [], names = [];
     files.forEach((f, i) => { const n = `v${i}.mp4`; inputs.push([n, f]); names.push(`file '${n}'`); });
+    files.forEach((_, i) => ctx.setItem(i, 'run'));
     ctx.progress(18, '正在写入视频…');
     await ff.writeFile('list.txt', names.join('\n'));
     const r = await exec(ff, inputs, ['-f', 'concat', '-safe', '0', '-i', 'list.txt', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-c:a', 'aac', 'out.mp4'], ['out.mp4'], ctx);
     try { await ff.deleteFile('list.txt'); } catch (_) {}
-    return { blob: toBlob(r['out.mp4'], 'mp4'), name: 'merged-video.mp4', ext: 'mp4', preview: 'video' };
+    files.forEach((_, i) => ctx.setItem(i, 'ok'));
+    return { blob: toBlob(r['out.mp4'], 'mp4'), name: '青柚-视频合并.mp4', ext: 'mp4', preview: 'video' };
   },
 });
 

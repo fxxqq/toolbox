@@ -7,12 +7,14 @@ const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'i
 const EXT_LABEL = { webp: 'WebP', png: 'PNG', jpeg: 'JPG', jpg: 'JPG', bmp: 'BMP' };
 const clamp = v => Math.max(0, Math.min(255, v));
 
-async function canvasFromFile(file, maxSide = 0) {
+async function canvasFromFile(file, maxSide = 0, bg = null) {
   const img = await loadImage(file);
   let w = img.naturalWidth, h = img.naturalHeight;
   if (maxSide && Math.max(w, h) > maxSide) { const s = maxSide / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, w, h);
+  const cx = c.getContext('2d', { willReadFrequently: true });
+  if (bg) { cx.fillStyle = bg; cx.fillRect(0, 0, w, h); }
+  cx.drawImage(img, 0, 0, w, h);
   return c;
 }
 
@@ -70,12 +72,17 @@ export const imageFormat = createTool({
   outputName: (files, v) => baseName(files[0].name),
   async run(files, v, ctx) {
     const out = [];
+    const opaque = v.format === 'jpg' || v.format === 'jpeg' || v.format === 'bmp';
     for (let i = 0; i < files.length; i++) {
-      ctx.progress(i / files.length * 95, `正在转换 ${i + 1}/${files.length}`);
-      const c = await canvasFromFile(files[i]);
+      ctx.setItem(i, 'run');
+      ctx.progress(i / files.length * 95, `正在转换 ${i + 1}/${files.length} · ${files[i].name}`);
+      // JPG/BMP 不支持透明通道：主动铺白底，避免透明 PNG 转过去变成黑块
+      const c = await canvasFromFile(files[i], 0, opaque ? '#ffffff' : null);
       const lossy = v.format === 'webp' || v.format === 'jpg' || v.format === 'jpeg';
       const blob = await canvasToBlob(c, MIME[v.format], lossy ? v.quality : undefined);
-      out.push({ blob, name: `${baseName(files[i].name)}.${v.format}`, ext: v.format, preview: 'image' });
+      out.push({ blob, name: `${baseName(files[i].name)}.${v.format}`, ext: v.format, preview: 'image',
+        ratio: files[i].size ? Math.round((1 - blob.size / files[i].size) * 100) : undefined });
+      ctx.setItem(i, 'ok');
     }
     return out;
   },
@@ -86,25 +93,61 @@ export const imageCompress = createTool({
   accept: 'image/*', multiple: true,
   fields: [
     { key: 'quality', label: '压缩质量', type: 'range', min: 0.1, max: 1, step: 0.01, default: 0.75, format: v => Math.round(v * 100) + '%' },
+    { key: 'target', label: '目标体积（KB）', type: 'number', default: 0, min: 0, step: 10, hint: '0 = 按画质压缩；填 200 则自动压到 200KB 以内' },
     { key: 'maxSide', label: '最大边长', type: 'number', default: 0, min: 0, hint: '0 = 保持原尺寸' },
     { key: 'format', label: '输出格式', type: 'select', default: 'auto', options: [['auto', '保持原格式'], ['webp', 'WebP（推荐）'], ['jpeg', 'JPG'], ['png', 'PNG']] },
   ],
   outputName: files => baseName(files[0].name),
+  help: '想压到指定大小：把「目标体积」填成 KB 数（例如 200），工具会自动二分寻找合适画质；仍超标时再逐级缩小尺寸。',
   async run(files, v, ctx) {
     const out = [];
     for (let i = 0; i < files.length; i++) {
-      ctx.progress(i / files.length * 95, `正在压缩 ${i + 1}/${files.length}`);
+      ctx.setItem(i, 'run');
+      ctx.progress(i / files.length * 92, `正在压缩 ${i + 1}/${files.length} · ${files[i].name}`);
       const c = await canvasFromFile(files[i], v.maxSide > 0 ? v.maxSide : 0);
-      let format = v.format, mime, ext;
+      let format = v.format;
       if (format === 'auto') {
         const m = (files[i].type || '').split('/')[1] || 'png';
         format = m === 'jpeg' ? 'jpeg' : m;
         if (!MIME[format]) format = 'png';
       }
-      mime = MIME[format] || 'image/png'; ext = format === 'jpeg' ? 'jpg' : format;
-      const blob = await canvasToBlob(c, mime, format === 'png' ? undefined : v.quality);
+      const mime = MIME[format] || 'image/png';
+      const ext = format === 'jpeg' ? 'jpg' : format;
+      let blob, note = '';
+      const targetBytes = Number(v.target) > 0 ? Number(v.target) * 1024 : 0;
+      if (targetBytes && format === 'png') {
+        blob = await canvasToBlob(c, mime);
+        note = 'PNG 无损格式不支持按体积压缩';
+      } else if (targetBytes) {
+        // 二分画质寻找「不超过目标体积」的最高画质
+        let lo = 0.1, hi = 0.95, best = null;
+        for (let k = 0; k < 8; k++) {
+          const mid = (lo + hi) / 2;
+          const b = await canvasToBlob(c, mime, mid);
+          if (b.size <= targetBytes) { best = b; lo = mid; } else { hi = mid; }
+        }
+        if (best) {
+          blob = best;
+          note = `目标 ${Number(v.target)}KB`;
+        } else {
+          // 最低画质仍超标：按比例缩小尺寸再试（最多 6 轮）
+          let scale = 0.85, cur = c, b = null;
+          while (scale >= 0.28) {
+            const nw = Math.max(1, Math.round(c.width * scale)), nh = Math.max(1, Math.round(c.height * scale));
+            const t = document.createElement('canvas'); t.width = nw; t.height = nh;
+            const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(c, 0, 0, nw, nh);
+            b = await canvasToBlob(t, mime, 0.72);
+            if (b.size <= targetBytes) { blob = b; note = `已缩小到 ${Math.round(scale * 100)}%`; break; }
+            scale *= 0.85;
+          }
+          if (!blob) { blob = b; note = '已尽量压缩'; }
+        }
+      } else {
+        blob = await canvasToBlob(c, mime, format === 'png' ? undefined : v.quality);
+      }
       const ratio = Math.round((1 - blob.size / files[i].size) * 100);
-      out.push({ blob, name: `${baseName(files[i].name)}-compressed.${ext}`, ext, preview: 'image', ratio });
+      out.push({ blob, name: `${baseName(files[i].name)}-compressed.${ext}`, ext, preview: 'image', ratio, note });
+      ctx.setItem(i, 'ok');
     }
     return out;
   },
@@ -132,6 +175,17 @@ export const backgroundRemove = createTool({
       const c = box.querySelector('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
       const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height);
       ctx._work = c;
+      // 自动取四角平均色作为默认背景色，用户仍可点击画面重新取样
+      try {
+        const pts = [[2, 2], [c.width - 3, 2], [2, c.height - 3], [c.width - 3, c.height - 3]];
+        let r = 0, g = 0, b = 0;
+        pts.forEach(([px, py]) => { const p = x.getImageData(px, py, 1, 1).data; r += p[0]; g += p[1]; b += p[2]; });
+        const pick = [Math.round(r / 4), Math.round(g / 4), Math.round(b / 4)];
+        ctx._pick = pick;
+        const info = box.querySelector('.cutout-pick');
+        info.hidden = false;
+        info.querySelector('span').textContent = `rgb(${pick[0]}, ${pick[1]}, ${pick[2]})（四角自动取样，可点击画面改）`;
+      } catch (_) { /* 跨域/空图忽略 */ }
       c.onclick = e => {
         const r = c.getBoundingClientRect();
         const px = Math.floor((e.clientX - r.left) / r.width * c.width), py = Math.floor((e.clientY - r.top) / r.height * c.height);
@@ -317,9 +371,10 @@ export const watermarkRemove = createTool({
           const nx = px + dx, ny = py + dy; if (nx >= 0 && ny >= 0 && nx < c.width && ny < c.height) ctx._mask[ny * c.width + nx] = 1;
         }
       };
-      c.onmousedown = e => { drawing = true; stamp(e); };
-      c.onmousemove = e => { if (drawing) stamp(e); };
-      window.addEventListener('mouseup', () => { drawing = false; }, { once: true });
+      c.onpointerdown = e => { e.preventDefault(); drawing = true; try { c.setPointerCapture(e.pointerId); } catch (_) {} stamp(e); };
+      c.onpointermove = e => { if (drawing) stamp(e); };
+      c.onpointerup = c.onpointercancel = () => { drawing = false; };
+      window.addEventListener('pointerup', () => { drawing = false; });
       box.querySelector('.btn-undo').onclick = () => { ctx._mask.fill(0); ox.clearRect(0, 0, overlay.width, overlay.height); toast('已清空涂抹', 'info', 1200); };
     });
   },
@@ -346,7 +401,7 @@ export const imageCollage = createTool({
     { key: 'cols', label: '每行张数', type: 'range', min: 2, max: 5, step: 1, default: 3, format: v => v + ' 列' },
     { key: 'gap', label: '图片间距', type: 'range', min: 0, max: 40, step: 2, default: 12, format: v => v + ' px' },
     { key: 'radius', label: '圆角', type: 'range', min: 0, max: 40, step: 2, default: 12, format: v => v + ' px' },
-    { key: 'bg', label: '背景色', type: 'color', default: '#f4f2ff' },
+    { key: 'bg', label: '背景色', type: 'color', default: '#f2faf7' },
     { key: 'text', label: '水印文字', type: 'text', default: '', placeholder: '可选，如 @我的品牌' },
     { key: 'format', label: '输出格式', type: 'select', default: 'jpeg', options: [['jpeg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP']] },
   ],
