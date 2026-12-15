@@ -1,7 +1,9 @@
 # ToolBox · 免费在线工具箱
 
 > 图片、文档、视频一站式处理。**所有文件都在浏览器本地处理，不上传服务器**。
-> 纯静态站点，可部署到 GitHub Pages / Cloudflare Pages / Netlify / Vercel。
+> 纯静态站点，可部署到任意静态托管 / 自有服务器。
+>
+> **在线体验：[https://v5pc.com/toolbox/](https://v5pc.com/toolbox/)**（v5pc.com 子路径部署，Nginx 静态托管）
 
 ## 功能清单（25 个工具）
 
@@ -57,6 +59,11 @@ npm run preview    # 预览构建结果
 新增/修改工具只需编辑 `src/data/tools.js`，然后 `npm run build` 自动同步全部页面。
 
 ## 部署
+
+### 当前线上（v5pc.com/toolbox/）
+- 服务器：`47.95.66.103`（v5pc.com），静态目录 `/var/www/toolbox/`，Nginx 配置在 `/etc/nginx/conf.d/nginx-pocket-code.conf` 的 `location ^~ /toolbox/`。
+- 发布：`npm run build` 后把 `dist/` 内容打包上传并解压到 `/var/www/toolbox/`，无需重启 Node 进程（纯静态，改 Nginx 才需要 `nginx -t && systemctl reload nginx`）。
+- `vite.config.js` 用 `base: './'`，所有资源与站内链接均为相对路径，因此可直接挂在任意子路径下。
 
 ### GitHub Pages
 1. 推送到 GitHub 仓库。

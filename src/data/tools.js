@@ -7,11 +7,11 @@ export const SITE = {
   name: 'ToolBox',
   title: 'ToolBox - 免费在线图片/文件/视频处理工具箱',
   desc: '免费、免注册的在线工具箱。图片转换压缩抠图、PDF 与 Office 文档互转、视频压缩剪辑合并，所有文件仅在浏览器本地处理，不上传服务器，安全私密。',
-  url: 'https://fxxqq.github.io/toolbox/',
+  url: 'https://v5pc.com/toolbox/',
   locale: 'zh-CN',
   gaId: 'G-XXXXXXXXXX',          // ← 替换为你的 GA4 Measurement ID
-  umamiId: 'REPLACE-WITH-UMAMI-WEBSITE-ID',
-  umamiHost: 'https://umami.example.com', // ← 替换为你的 Umami 实例地址
+  umamiId: '1eab1ab6-042f-45ee-8017-d50d1e5ed025',
+  umamiHost: 'https://v5pc.com/tongji', // Umami 实例（v5pc 自建）
 };
 
 export const CATEGORIES = [
