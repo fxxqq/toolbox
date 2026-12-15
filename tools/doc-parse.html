@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6d5efc">
+<title>文档智能解析 - 在线文档智能解析工具 | ToolBox</title>
+<meta name="description" content="上传 PDF 或图片，自动识别文字并尽力还原标题、段落与列表结构，导出为 Markdown 文本。适合资料整理、笔记归档与内容再编辑。">
+<meta name="keywords" content="文档解析,PDF转Markdown,图片转文字,OCR识别,文字提取,文档转MD">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://fxxqq.github.io/toolbox/tools/doc-parse.html">
+<link rel="alternate" hreflang="zh-CN" href="https://fxxqq.github.io/toolbox/tools/doc-parse.html">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ToolBox">
+<meta property="og:title" content="文档智能解析 - 在线文档智能解析工具 | ToolBox">
+<meta property="og:description" content="上传 PDF 或图片，自动识别文字并尽力还原标题、段落与列表结构，导出为 Markdown 文本。适合资料整理、笔记归档与内容再编辑。">
+<meta property="og:url" content="https://fxxqq.github.io/toolbox/tools/doc-parse.html">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="文档智能解析 - 在线文档智能解析工具 | ToolBox">
+<meta name="twitter:description" content="上传 PDF 或图片，自动识别文字并尽力还原标题、段落与列表结构，导出为 Markdown 文本。适合资料整理、笔记归档与内容再编辑。">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"文档智能解析 - ToolBox","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","url":"https://fxxqq.github.io/toolbox/tools/doc-parse.html","description":"上传 PDF 或图片，自动识别文字并尽力还原标题、段落与列表结构，导出为 Markdown 文本。适合资料整理、笔记归档与内容再编辑。","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"featureList":"提取 PDF/图片文字与排版为 Markdown"},{"@type":"HowTo","name":"如何使用文档智能解析","description":"上传 PDF 或图片，自动识别文字并尽力还原标题、段落与列表结构，导出为 Markdown 文本。适合资料整理、笔记归档与内容再编辑。","step":[{"@type":"HowToStep","position":1,"name":"上传 PDF 或图片"},{"@type":"HowToStep","position":2,"name":"等待本地识别完成"},{"@type":"HowToStep","position":3,"name":"复制或下载 Markdown"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"识别准确吗？","acceptedAnswer":{"@type":"Answer","text":"印刷体识别较好；手写体与复杂排版准确率会下降。"}},{"@type":"Question","name":"支持中文吗？","acceptedAnswer":{"@type":"Answer","text":"支持中文、英文等多语言 OCR。"}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://fxxqq.github.io/toolbox/"},{"@type":"ListItem","position":2,"name":"文件处理","item":"https://fxxqq.github.io/toolbox/#cat-file"},{"@type":"ListItem","position":3,"name":"文档智能解析","item":"https://fxxqq.github.io/toolbox/tools/doc-parse.html"}]}]}</script>
+<script>
+(function(){
+  var GA_ID = "G-XXXXXXXXXX";
+  var UMAMI_ID = "REPLACE-WITH-UMAMI-WEBSITE-ID";
+  var UMAMI_HOST = "https://umami.example.com";
+  if (GA_ID && GA_ID.indexOf('XXXX') === -1) {
+    var s=document.createElement('script'); s.async=1; s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID; document.head.appendChild(s);
+    window.dataLayer=window.dataLayer||[]; window.gtag=function(){dataLayer.push(arguments);};
+    window.gtag('js',new Date()); window.gtag('config',GA_ID,{anonymize_ip:true});
+  }
+  if (UMAMI_ID && UMAMI_ID.indexOf('REPLACE') === -1) {
+    var u=document.createElement('script'); u.async=1; u.defer=1;
+    u.src=UMAMI_HOST.replace(/\/$/,'')+'/script.js';
+    u.setAttribute('data-website-id',UMAMI_ID);
+    document.head.appendChild(u);
+  }
+  window.tbTrack=function(name,params){
+    try{ if(window.gtag) window.gtag('event',name,params||{}); }catch(e){}
+    try{ if(window.umami&&window.umami.track) window.umami.track(name,params||{}); }catch(e){}
+  };
+})();
+</script>
+</head>
+<body data-page="tool" data-tool="doc-parse">
+<div id="app"></div>
+<noscript><div style="padding:40px;text-align:center;font-family:sans-serif">本工具需要 JavaScript 才能运行，请在浏览器中启用 JavaScript。</div></noscript>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
