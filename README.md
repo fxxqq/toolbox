@@ -74,11 +74,18 @@ npm run preview    # 预览构建结果
 - `public/sitemap.xml` 与 `public/robots.txt` 构建时生成。
 - 新增/修改工具只需编辑 `src/data/tools.js`，重新构建自动同步全部页面。
 
-## 部署（v5pc.com/toolbox/）
+## 部署
 
-- 服务器：`47.95.66.103`，静态目录 `/var/www/toolbox/`，Nginx 配置在 `/etc/nginx/conf.d/nginx-pocket-code.conf` 的 `location ^~ /toolbox/`。
-- 发布：`npm run build` 后把 `dist/` 打包上传解压到 `/var/www/toolbox/`，文件属主 `501:games`；纯静态不需要重启 Node，改 Nginx 才执行 `nginx -t && systemctl reload nginx`。
-- `vite.config.js` 使用 `base: './'`，资源与站内链接均为相对路径，可直接挂在任意子路径下。
+站点为纯静态产物，构建后把 `dist/` 目录部署到任意静态托管即可：
+
+```bash
+npm ci
+npm run build   # 产物在 dist/
+```
+
+- 支持根域名或任意子路径：`vite.config.js` 使用 `base: './'`，资源与站内链接均为相对路径。
+- 上线前请把你自己的域名写入 `src/data/tools.js` 的 `SITE.url`（用于 canonical、OG、JSON-LD 与 sitemap），并按需替换 Umami / GA4 配置。
+- 本仓库不包含任何线上服务器地址、账号或运维配置，部署方式请按自己的环境选择（静态服务器、CDN、对象存储等均可）。
 
 ## 隐私说明
 
